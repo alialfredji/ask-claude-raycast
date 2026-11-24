@@ -38,4 +38,3 @@ export async function readBrowserTab(): Promise<string> {
   // Keep very long pages within a sensible prompt size.
   return header + content.slice(0, 120_000);
 }
-
