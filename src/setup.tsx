@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { childEnv, ensureDir, resolveClaudePath, runClaude, UsageInfo } from "./lib/claude";
 import { seconds, usageLine } from "./lib/format";
 import { prefs, workspaceDir } from "./lib/prefs";
+import { shellQuote } from "./lib/terminal";
 import { effortTitle, modelTitle, useModelSettings } from "./lib/models";
 import ModelsView from "./models";
 import { loadUsage, saveUsage } from "./lib/store";
@@ -54,7 +55,7 @@ async function openSignIn() {
   const dir = ensureDir(workspaceDir());
   const file = join(dir, "sign-in.command");
   const bin = resolveClaudePath(prefs().claudePath);
-  writeFileSync(file, `#!/bin/zsh -l\nclear\n'${bin}' auth login\n`);
+  writeFileSync(file, `#!/bin/zsh -l\nclear\n${shellQuote(bin)} auth login\n`);
   chmodSync(file, 0o755);
   await open(file);
 }

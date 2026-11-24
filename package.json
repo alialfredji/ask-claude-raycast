@@ -511,7 +511,6 @@
     "lint": "ray lint",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/unit-test.ts && env -i HOME=\"$HOME\" PATH=/usr/bin:/bin \"$(command -v node)\" scripts/engine-test.ts haiku",
-    "publish": "npx @raycast/api@latest publish",
     "install:local": "ray build"
   }
 }

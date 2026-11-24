@@ -37,7 +37,10 @@ interface Props {
 
 function turnMarkdown(turn: Turn, streaming: boolean, activity?: string): string {
   const parts: string[] = [quote(turn.label)];
-  if (turn.imagePath) parts.push(`![Screenshot](${encodeURI(`file://${turn.imagePath}`)}?raycast-height=160)`);
+  // Our own screenshot thumbnail is added after sanitising the untrusted text below.
+  const image = turn.imagePath
+    ? `![Screenshot](${encodeURI(`file://${turn.imagePath}`)}?raycast-height=160)`
+    : undefined;
   if (turn.answer) parts.push(turn.answer);
   const status = activity ?? (turn.answer ? undefined : "Thinking…");
   if (streaming && status) parts.push(`_${status}_`);
@@ -47,7 +50,8 @@ function turnMarkdown(turn: Turn, streaming: boolean, activity?: string): string
     const meta = [modelTitle(turn.model), seconds(turn.durationMs), turn.webSearch ? "Web" : ""].filter(Boolean);
     parts.push(`---\n\n\`${meta.join(" · ")}\``);
   }
-  return parts.filter(Boolean).join("\n\n");
+  const [first, ...rest] = parts.filter(Boolean).map(safeMarkdown);
+  return [first, image, ...rest].filter(Boolean).join("\n\n");
 }
 
 function conversationText(chat: Chat): string {
@@ -300,11 +304,7 @@ export default function ChatView({ initialChat, initialPrompt, initialImagePath 
                       ? Icon.Image
                       : Icon.Bubble
               }
-              detail={
-                <List.Item.Detail
-                  markdown={safeMarkdown(turnMarkdown(turn, streaming, streaming ? activity : undefined))}
-                />
-              }
+              detail={<List.Item.Detail markdown={turnMarkdown(turn, streaming, streaming ? activity : undefined)} />}
               actions={turnActions(turn)}
             />
           );

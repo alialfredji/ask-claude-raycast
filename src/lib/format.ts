@@ -96,10 +96,7 @@ export function escapeMd(text: string): string {
  * Local file:/data: images (our own screenshots) are kept; anything else becomes a plain link.
  */
 export function safeMarkdown(md: string): string {
-  return md
-    .replace(/!\[([^\]]*)\]\(\s*<?([^)\s>]*)>?[^)]*\)/g, (whole, alt: string, url: string) =>
-      /^(file|data):/i.test(url) ? whole : `[${alt || "image"}](${url})`,
-    )
-    .replace(/!\[([^\]]*)\]\[([^\]]*)\]/g, "[$1][$2]")
-    .replace(/<img\b/gi, "&lt;img");
+  // Break every image marker (inline, reference and shortcut forms) so nothing can load an image.
+  // Our own screenshot thumbnails are added after sanitising, never through this function.
+  return md.replace(/!\[/g, "!\u200B[").replace(/<img\b/gi, "&lt;img");
 }

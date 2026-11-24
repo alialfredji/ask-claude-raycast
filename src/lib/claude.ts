@@ -161,6 +161,17 @@ export function childEnv(oauthToken?: string, useLoginShell = false): NodeJS.Pro
   delete env.ELECTRON_RUN_AS_NODE;
   // An API key in the environment would bill the API instead of the subscription.
   delete env.ANTHROPIC_API_KEY;
+  // Anything that could route requests (and the subscription token) somewhere else.
+  for (const k of [
+    "ANTHROPIC_BASE_URL",
+    "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_CUSTOM_HEADERS",
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_VERTEX",
+    "CLAUDE_CODE_USE_FOUNDRY",
+  ]) {
+    delete env[k];
+  }
   // Variables from a surrounding Claude Code session must not change how this CLI behaves.
   for (const k of Object.keys(env)) {
     if (
@@ -198,7 +209,8 @@ export function buildArgs(req: ClaudeRequest): string[] {
     "--no-chrome",
   ];
   if (req.webSearch) {
-    args.push("--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch", "WebFetch");
+    // Search only: WebFetch to arbitrary URLs would let injected text exfiltrate the chat.
+    args.push("--tools", "WebSearch", "--allowedTools", "WebSearch");
   } else {
     args.push("--tools", "");
   }

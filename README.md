@@ -65,7 +65,7 @@ If nothing is selected, commands fall back to the clipboard. You can turn that o
 | ⌘J | Continue a command result as a chat |
 | ⌘E | Put the question back in the input to edit it |
 | ⌥⌘C / ⇧⌘C | Copy the first code block / the whole conversation |
-| ⇧⌘W | Turn web search on or off (WebSearch/WebFetch tools) |
+| ⇧⌘W | Turn web search on or off (search only; Claude can't fetch arbitrary URLs) |
 | ⇧⌘E | Reasoning effort for this chat (Low → Max), or regenerate a result with another effort |
 | ⇧⌘M | Add a model (chat) |
 | ⇧⌘, | Edit the command that produced this result |

@@ -47,12 +47,15 @@ t("lean CLI args", () => {
   assert.equal(a[a.indexOf("--tools") + 1], "");
   assert.equal(a[a.indexOf("--setting-sources") + 1], "");
   const w = buildArgs({ prompt: "x", systemPrompt: "s", model: "haiku", cwd: "/tmp", webSearch: true, resumeSessionId: "S", resumeAt: "U", effort: "low" });
-  assert.equal(w[w.indexOf("--tools") + 1], "WebSearch,WebFetch");
+  assert.equal(w[w.indexOf("--tools") + 1], "WebSearch");
+  assert.ok(!w.includes("WebFetch"));
   assert.ok(w.includes("--fork-session") && w.includes("--resume-session-at") && w.includes("--effort"));
 });
 console.log(`${n} tests passed`);
 const { safeMarkdown } = await import("../src/lib/format.ts");
-assert.equal(safeMarkdown("x ![a](https://evil.test/?q=secret) y"), "x [a](https://evil.test/?q=secret) y");
-assert.equal(safeMarkdown("![s](file:///tmp/a.png?raycast-height=160)"), "![s](file:///tmp/a.png?raycast-height=160)");
-assert.equal(safeMarkdown("![a][r]\n<img src=x>"), "[a][r]\n&lt;img src=x>");
+for (const evil of ["![a](https://evil.test/?q=s)", "![x [y] z](https://evil.test/?q=s)", "![ref]\n\n[ref]: https://evil.test/?q=s", "![a][r]"]) {
+  assert.ok(!safeMarkdown(evil).includes("!["), evil);
+}
+assert.equal(safeMarkdown("<img src=x>"), "&lt;img src=x>");
+assert.equal(safeMarkdown("a ! [b] c"), "a ! [b] c");
 console.log("ok safeMarkdown");
