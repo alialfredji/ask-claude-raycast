@@ -1,0 +1,534 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "ask-claude",
+  "title": "Ask Claude",
+  "description": "Quick AI, AI commands and chat in Raycast, powered by your own Claude subscription through Claude Code.",
+  "icon": "icon.png",
+  "author": "alialfredji",
+  "categories": [
+    "Productivity",
+    "Developer Tools"
+  ],
+  "license": "MIT",
+  "platforms": [
+    "macOS"
+  ],
+  "commands": [
+    {
+      "name": "ask",
+      "title": "Ask Claude",
+      "subtitle": "Claude",
+      "description": "Ask Claude anything and keep chatting with follow-ups. Works great as a fallback command.",
+      "mode": "view",
+      "keywords": [
+        "ai",
+        "quick ai",
+        "chat",
+        "claude",
+        "gpt"
+      ],
+      "arguments": [
+        {
+          "name": "prompt",
+          "type": "text",
+          "placeholder": "Question",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "ask-screenshot",
+      "title": "Ask About Screen Area",
+      "subtitle": "Claude",
+      "description": "Select part of the screen and ask Claude about it.",
+      "mode": "no-view",
+      "keywords": [
+        "screenshot",
+        "screen",
+        "image",
+        "vision"
+      ],
+      "arguments": [
+        {
+          "name": "question",
+          "type": "text",
+          "placeholder": "Question (optional)",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "quick-fix",
+      "title": "Quick Fix Spelling and Grammar",
+      "subtitle": "Claude",
+      "description": "Fix the selected text in place, without opening a window. Give it a hotkey.",
+      "mode": "no-view",
+      "keywords": [
+        "fix",
+        "grammar",
+        "spelling",
+        "typo"
+      ]
+    },
+    {
+      "name": "fix-spelling-grammar",
+      "title": "Fix Spelling and Grammar",
+      "subtitle": "Claude",
+      "description": "Fix spelling, grammar and punctuation in the selected text.",
+      "mode": "view",
+      "keywords": [
+        "grammar",
+        "typo",
+        "spelling"
+      ]
+    },
+    {
+      "name": "improve-writing",
+      "title": "Improve Writing",
+      "subtitle": "Claude",
+      "description": "Make the selected text clearer and tighter.",
+      "mode": "view",
+      "keywords": [
+        "rewrite",
+        "edit",
+        "polish"
+      ]
+    },
+    {
+      "name": "make-shorter",
+      "title": "Make Shorter",
+      "subtitle": "Claude",
+      "description": "Cut the selected text to about half its length.",
+      "mode": "view",
+      "keywords": [
+        "shorten",
+        "concise",
+        "trim"
+      ]
+    },
+    {
+      "name": "make-longer",
+      "title": "Make Longer",
+      "subtitle": "Claude",
+      "description": "Expand the selected text with relevant detail.",
+      "mode": "view",
+      "keywords": [
+        "expand",
+        "elaborate"
+      ]
+    },
+    {
+      "name": "change-tone",
+      "title": "Change Tone",
+      "subtitle": "Claude",
+      "description": "Rewrite the selected text in another tone.",
+      "mode": "view",
+      "keywords": [
+        "tone",
+        "professional",
+        "friendly",
+        "casual"
+      ],
+      "arguments": [
+        {
+          "name": "tone",
+          "type": "dropdown",
+          "placeholder": "Tone",
+          "required": true,
+          "data": [
+            {
+              "title": "Professional",
+              "value": "Professional"
+            },
+            {
+              "title": "Friendly",
+              "value": "Friendly"
+            },
+            {
+              "title": "Casual",
+              "value": "Casual"
+            },
+            {
+              "title": "Confident",
+              "value": "Confident"
+            },
+            {
+              "title": "Direct",
+              "value": "Direct"
+            },
+            {
+              "title": "Empathetic",
+              "value": "Empathetic"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "translate",
+      "title": "Translate",
+      "subtitle": "Claude",
+      "description": "Translate the selected text (English by default).",
+      "mode": "view",
+      "keywords": [
+        "language",
+        "swedish",
+        "english"
+      ],
+      "arguments": [
+        {
+          "name": "language",
+          "type": "text",
+          "placeholder": "Language (English)",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "summarize",
+      "title": "Summarize",
+      "subtitle": "Claude",
+      "description": "Summarize the selected text.",
+      "mode": "view",
+      "keywords": [
+        "tldr",
+        "summary"
+      ]
+    },
+    {
+      "name": "explain-simply",
+      "title": "Explain This in Simple Terms",
+      "subtitle": "Claude",
+      "description": "Explain the selected text in plain language.",
+      "mode": "view",
+      "keywords": [
+        "explain",
+        "eli5",
+        "simple"
+      ]
+    },
+    {
+      "name": "ask-selection",
+      "title": "Ask About Selected Text",
+      "subtitle": "Claude",
+      "description": "Ask a question about the selected text.",
+      "mode": "view",
+      "keywords": [
+        "question",
+        "selection"
+      ],
+      "arguments": [
+        {
+          "name": "question",
+          "type": "text",
+          "placeholder": "Question",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "find-bugs",
+      "title": "Find Bugs in Code",
+      "subtitle": "Claude",
+      "description": "Look for real bugs in the selected code.",
+      "mode": "view",
+      "keywords": [
+        "code",
+        "debug",
+        "review"
+      ]
+    },
+    {
+      "name": "explain-code",
+      "title": "Explain Code",
+      "subtitle": "Claude",
+      "description": "Explain what the selected code does.",
+      "mode": "view",
+      "keywords": [
+        "code",
+        "explain"
+      ]
+    },
+    {
+      "name": "summarize-webpage",
+      "title": "Summarize Webpage",
+      "subtitle": "Claude",
+      "description": "Summarize the page in your front browser tab (needs the Raycast browser extension).",
+      "mode": "view",
+      "keywords": [
+        "web",
+        "page",
+        "article",
+        "tldr"
+      ]
+    },
+    {
+      "name": "ask-webpage",
+      "title": "Ask About Webpage",
+      "subtitle": "Claude",
+      "description": "Ask a question about the page in your front browser tab.",
+      "mode": "view",
+      "keywords": [
+        "web",
+        "page",
+        "article"
+      ],
+      "arguments": [
+        {
+          "name": "question",
+          "type": "text",
+          "placeholder": "Question",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "ai-commands",
+      "title": "AI Commands",
+      "subtitle": "Claude",
+      "description": "Run, create and manage your own AI commands with placeholders like {selection}.",
+      "mode": "view",
+      "keywords": [
+        "prompts",
+        "presets",
+        "custom",
+        "commands"
+      ]
+    },
+    {
+      "name": "chat-history",
+      "title": "Chat History",
+      "subtitle": "Claude",
+      "description": "Browse and continue earlier conversations.",
+      "mode": "view",
+      "keywords": [
+        "history",
+        "conversations",
+        "chats"
+      ]
+    },
+    {
+      "name": "setup",
+      "title": "Setup and Usage",
+      "subtitle": "Claude",
+      "description": "Check that Claude Code is installed and signed in, see subscription usage, and run a speed test.",
+      "mode": "view",
+      "keywords": [
+        "status",
+        "usage",
+        "limits",
+        "login"
+      ]
+    }
+  ],
+  "preferences": [
+    {
+      "name": "chatModel",
+      "title": "Chat Model",
+      "description": "Model for Ask Claude. You can switch per chat with the dropdown.",
+      "type": "dropdown",
+      "required": false,
+      "default": "sonnet",
+      "data": [
+        {
+          "title": "Sonnet (fast and smart)",
+          "value": "sonnet"
+        },
+        {
+          "title": "Opus (deeper answers)",
+          "value": "opus"
+        },
+        {
+          "title": "Haiku (fastest)",
+          "value": "haiku"
+        },
+        {
+          "title": "Fable (most capable)",
+          "value": "fable"
+        }
+      ]
+    },
+    {
+      "name": "commandModel",
+      "title": "AI Command Model",
+      "description": "Model for AI commands such as Improve Writing.",
+      "type": "dropdown",
+      "required": false,
+      "default": "sonnet",
+      "data": [
+        {
+          "title": "Sonnet (fast and smart)",
+          "value": "sonnet"
+        },
+        {
+          "title": "Opus (deeper answers)",
+          "value": "opus"
+        },
+        {
+          "title": "Haiku (fastest)",
+          "value": "haiku"
+        },
+        {
+          "title": "Fable (most capable)",
+          "value": "fable"
+        }
+      ]
+    },
+    {
+      "name": "quickFixModel",
+      "title": "Quick Fix Model",
+      "description": "Model for the in-place Quick Fix command.",
+      "type": "dropdown",
+      "required": false,
+      "default": "haiku",
+      "data": [
+        {
+          "title": "Haiku (fastest)",
+          "value": "haiku"
+        },
+        {
+          "title": "Sonnet (fast and smart)",
+          "value": "sonnet"
+        },
+        {
+          "title": "Opus (deeper answers)",
+          "value": "opus"
+        }
+      ]
+    },
+    {
+      "name": "chatEffort",
+      "title": "Chat Reasoning Effort",
+      "description": "How hard Claude thinks before answering in chat. Lower is faster.",
+      "type": "dropdown",
+      "required": false,
+      "default": "low",
+      "data": [
+        {
+          "title": "Low (fastest)",
+          "value": "low"
+        },
+        {
+          "title": "Medium",
+          "value": "medium"
+        },
+        {
+          "title": "High",
+          "value": "high"
+        },
+        {
+          "title": "Model default",
+          "value": "default"
+        }
+      ]
+    },
+    {
+      "name": "primaryAction",
+      "title": "Primary Action",
+      "description": "What ↵ does on a finished answer.",
+      "type": "dropdown",
+      "required": false,
+      "default": "copy",
+      "data": [
+        {
+          "title": "Copy to Clipboard",
+          "value": "copy"
+        },
+        {
+          "title": "Paste to Active App",
+          "value": "paste"
+        }
+      ]
+    },
+    {
+      "name": "continueChatWithin",
+      "title": "Continue Last Chat",
+      "description": "Ask Claude keeps adding to your last chat if you used it within this time.",
+      "type": "dropdown",
+      "required": false,
+      "default": "never",
+      "data": [
+        {
+          "title": "Always start a new chat",
+          "value": "never"
+        },
+        {
+          "title": "Within 5 minutes",
+          "value": "5m"
+        },
+        {
+          "title": "Within 15 minutes",
+          "value": "15m"
+        },
+        {
+          "title": "Within 1 hour",
+          "value": "1h"
+        }
+      ]
+    },
+    {
+      "name": "clipboardFallback",
+      "title": "Selection",
+      "label": "Use the clipboard when no text is selected",
+      "description": "AI commands fall back to the clipboard when the active app has no selection.",
+      "type": "checkbox",
+      "required": false,
+      "default": true
+    },
+    {
+      "name": "webSearchDefault",
+      "title": "Web Search",
+      "label": "Turn on web search for new chats",
+      "description": "Toggle per chat with ⌘⇧W. Web search is slower.",
+      "type": "checkbox",
+      "required": false,
+      "default": false
+    },
+    {
+      "name": "customInstructions",
+      "title": "Custom Instructions",
+      "description": "Added to every request, e.g. who you are or how you like answers.",
+      "type": "textfield",
+      "required": false,
+      "placeholder": "I'm a software engineer in Sweden. Keep answers short."
+    },
+    {
+      "name": "claudePath",
+      "title": "Claude CLI Path",
+      "description": "Leave empty to find it automatically (~/.local/bin/claude, Homebrew, …).",
+      "type": "textfield",
+      "required": false,
+      "placeholder": "~/.local/bin/claude"
+    },
+    {
+      "name": "oauthToken",
+      "title": "Claude Token (optional)",
+      "description": "Only needed if Raycast can't use your Claude Code login. Create one with `claude setup-token`.",
+      "type": "password",
+      "required": false
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.13.1",
+    "@raycast/utils": "^2.3.3"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.1.1",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "eslint": "^8.57.0",
+    "prettier": "^3.2.5",
+    "react": "^19.3.1",
+    "typescript": "^5.4.5"
+  },
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/unit-test.ts && node scripts/engine-test.ts haiku",
+    "publish": "npx @raycast/api@latest publish",
+    "install:local": "ray build"
+  }
+}
