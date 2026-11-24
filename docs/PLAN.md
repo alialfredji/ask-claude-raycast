@@ -44,10 +44,10 @@ Measured on 2026-11-24 (Claude Code 2.1.331, Max 5x):
 
 ## Phase 2: next
 
-- [ ] Hands-on UI pass in Raycast. Automated checks are done; the visual check was blocked because the screen was locked.
+- [ ] Hands-on pass of the new screens (Models, command editing). Ask was verified in Raycast; links from outside Raycast stop at its "Request to run" prompt.
 - [ ] Menu-bar command showing 5-hour and weekly usage, from the cached `rate_limit_event`, so it costs nothing
 - [ ] Attach a clipboard image or file to Ask (⌘⇧A)
 - [ ] Pinned and renamed chats; export a chat to Obsidian
-- [ ] Per-command "creativity" (temperature isn't exposed by the CLI; map it to prompt hints) and per-command effort
+- [ ] Per-command "creativity" (temperature isn't exposed by the CLI; map it to prompt hints)
 - [ ] Optional warm process (`--input-format stream-json`, kept alive) if first-token time ever matters. Today the CLI starts in 0.2 s, so it doesn't.
 - [ ] Import Raycast AI Command JSON exports
