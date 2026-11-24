@@ -1,7 +1,7 @@
 import { Action, ActionPanel, Clipboard, Detail, Form, Icon, useNavigation, Keyboard } from "@raycast/api";
 import { useEffect, useRef, useState } from "react";
 import { useChat } from "../hooks/useChat";
-import { firstCodeBlock, markdownDiff, quote, seconds } from "../lib/format";
+import { firstCodeBlock, markdownDiff, quote, safeMarkdown, seconds } from "../lib/format";
 import {
   Captured,
   argumentNames,
@@ -142,7 +142,7 @@ export default function RunCommand({ command, args = {}, captured }: Props) {
     <Detail
       navigationTitle={turn?.label ?? command.title}
       isLoading={c.isStreaming || !prep}
-      markdown={body}
+      markdown={safeMarkdown(body)}
       actions={
         <ActionPanel>
           <ActionPanel.Section>

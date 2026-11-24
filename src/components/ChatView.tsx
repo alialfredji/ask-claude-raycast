@@ -1,7 +1,7 @@
 import { Action, ActionPanel, Color, Icon, Keyboard, List, showToast, Toast, useNavigation } from "@raycast/api";
 import { useEffect, useRef, useState } from "react";
 import { useChat } from "../hooks/useChat";
-import { firstCodeBlock, quote, seconds, usageLine } from "../lib/format";
+import { firstCodeBlock, quote, safeMarkdown, seconds, usageLine } from "../lib/format";
 import { MODELS, modelTitle, prefs } from "../lib/prefs";
 import { chatSystemPrompt } from "../lib/prompts";
 import { Chat, Turn, loadUsage, newChat } from "../lib/store";
@@ -266,7 +266,11 @@ export default function ChatView({ initialChat, initialPrompt, initialImagePath 
                       ? Icon.Image
                       : Icon.Bubble
               }
-              detail={<List.Item.Detail markdown={turnMarkdown(turn, streaming, streaming ? activity : undefined)} />}
+              detail={
+                <List.Item.Detail
+                  markdown={safeMarkdown(turnMarkdown(turn, streaming, streaming ? activity : undefined))}
+                />
+              }
               actions={turnActions(turn)}
             />
           );

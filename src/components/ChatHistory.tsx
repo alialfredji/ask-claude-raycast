@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { modelTitle } from "../lib/prefs";
 import { Chat, clearChats, deleteChat, loadChats } from "../lib/store";
 import { continueInClaudeCode } from "../lib/terminal";
-import { quote } from "../lib/format";
+import { quote, safeMarkdown } from "../lib/format";
 import ChatView from "./ChatView";
 
 function transcript(chat: Chat): string {
@@ -76,7 +76,7 @@ export default function ChatHistory() {
               accessories={[{ text: when(chat.updatedAt) }]}
               detail={
                 <List.Item.Detail
-                  markdown={transcript(chat)}
+                  markdown={safeMarkdown(transcript(chat))}
                   metadata={
                     <List.Item.Detail.Metadata>
                       <List.Item.Detail.Metadata.Label title="Messages" text={String(chat.turns.length)} />
