@@ -6,7 +6,9 @@ import { promisify } from "node:util";
 import { useEffect, useState } from "react";
 import { childEnv, ensureDir, resolveClaudePath, runClaude, UsageInfo } from "./lib/claude";
 import { seconds, usageLine } from "./lib/format";
-import { modelTitle, prefs, workspaceDir } from "./lib/prefs";
+import { prefs, workspaceDir } from "./lib/prefs";
+import { effortTitle, modelTitle, useModelSettings } from "./lib/models";
+import ModelsView from "./models";
 import { loadUsage, saveUsage } from "./lib/store";
 
 const exec = promisify(execFile);
@@ -58,6 +60,7 @@ async function openSignIn() {
 }
 
 export default function Command() {
+  const models = useModelSettings();
   const [status, setStatus] = useState<Status>();
   const [usage, setUsage] = useState<UsageInfo>();
   const [speed, setSpeed] = useState<string>();
@@ -77,7 +80,7 @@ export default function Command() {
         {
           prompt: "Reply with the single word: ready",
           systemPrompt: "Reply as briefly as possible.",
-          model: p.chatModel,
+          model: models.settings.chat,
           effort: "low",
           claudePath: p.claudePath,
           oauthToken: p.oauthToken,
@@ -119,9 +122,15 @@ export default function Command() {
             {status.version && <Detail.Metadata.Label title="Claude Code" text={status.version} />}
             {status.path && <Detail.Metadata.Label title="Path" text={status.path} />}
             <Detail.Metadata.Separator />
-            <Detail.Metadata.Label title="Chat model" text={modelTitle(prefs().chatModel)} />
-            <Detail.Metadata.Label title="Command model" text={modelTitle(prefs().commandModel)} />
-            <Detail.Metadata.Label title="Quick Fix model" text={modelTitle(prefs().quickFixModel)} />
+            <Detail.Metadata.Label
+              title="Chat"
+              text={`${modelTitle(models.settings.chat)} · ${effortTitle(prefs().chatEffort)} effort`}
+            />
+            <Detail.Metadata.Label
+              title="AI Commands"
+              text={`${modelTitle(models.settings.command)} · ${effortTitle(prefs().commandEffort)} effort`}
+            />
+            <Detail.Metadata.Label title="Quick Fix" text={modelTitle(models.settings.quickFix)} />
             {usage && (
               <>
                 <Detail.Metadata.Separator />
@@ -146,6 +155,13 @@ export default function Command() {
               setStatus(undefined);
               void check().then(setStatus);
             }}
+          />
+          <Action.Push
+            title="Manage Models"
+            icon={Icon.ComputerChip}
+            shortcut={{ modifiers: ["cmd", "shift"], key: "m" }}
+            target={<ModelsView />}
+            onPop={models.reload}
           />
           <Action title="Open Extension Preferences" icon={Icon.Gear} onAction={openExtensionPreferences} />
         </ActionPanel>

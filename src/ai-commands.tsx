@@ -1,22 +1,14 @@
-import {
-  Action,
-  ActionPanel,
-  Form,
-  Icon,
-  Keyboard,
-  LaunchProps,
-  List,
-  showToast,
-  Toast,
-  useNavigation,
-} from "@raycast/api";
+import { Action, ActionPanel, Alert, Color, confirmAlert, Icon, Keyboard, LaunchProps, List } from "@raycast/api";
 import { createDeeplink } from "@raycast/utils";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import CommandForm from "./components/CommandForm";
 import RunCommand, { ArgumentsForm } from "./components/RunCommand";
+import ModelsView from "./models";
+import { effortTitle, loadModelSettings, modelTitle } from "./lib/models";
 import { Captured, argumentNames, captureSelection, usesSelection } from "./lib/placeholders";
-import { MODELS, prefs } from "./lib/prefs";
-import { AICommand, BUILT_IN_COMMANDS, OutputMode } from "./lib/prompts";
-import { deleteCustomCommand, loadCustomCommands, newId, saveCustomCommand } from "./lib/store";
+import { prefs } from "./lib/prefs";
+import { AICommand } from "./lib/prompts";
+import { deleteCustomCommand, loadBuiltIns, loadCustomCommands, resetOverride } from "./lib/store";
 
 interface Ctx {
   commandId?: string;
@@ -30,92 +22,39 @@ function runTarget(command: AICommand, captured?: Captured) {
   );
 }
 
-function CommandForm({ initial, onSaved }: { initial?: AICommand; onSaved: () => void }) {
-  const { pop } = useNavigation();
-  const [promptError, setPromptError] = useState<string>();
-  return (
-    <Form
-      navigationTitle={initial?.id ? "Edit AI Command" : "Create AI Command"}
-      actions={
-        <ActionPanel>
-          <Action.SubmitForm
-            title="Save Command"
-            icon={Icon.Check}
-            onSubmit={async (v: { title: string; prompt: string; output: OutputMode; model: string }) => {
-              if (!v.prompt.trim()) {
-                setPromptError("Write a prompt");
-                return;
-              }
-              await saveCustomCommand({
-                id: initial?.id && !initial.builtIn ? initial.id : newId(),
-                title: v.title.trim() || "Untitled Command",
-                prompt: v.prompt,
-                output: v.output,
-                model: v.model === "default" ? undefined : v.model,
-                icon: initial?.icon ?? Icon.Stars,
-              });
-              await showToast({ style: Toast.Style.Success, title: "Command saved" });
-              onSaved();
-              pop();
-            }}
-          />
-        </ActionPanel>
-      }
-    >
-      <Form.TextField id="title" title="Name" placeholder="Turn into Tweet" defaultValue={initial?.title} autoFocus />
-      <Form.TextArea
-        id="prompt"
-        title="Prompt"
-        placeholder={"Rewrite this as a punchy tweet under 280 characters.\n\n{selection}"}
-        defaultValue={initial?.prompt ?? "\n\n{selection}"}
-        error={promptError}
-        onChange={() => setPromptError(undefined)}
-      />
-      <Form.Description
-        title="Placeholders"
-        text={
-          '{selection} {clipboard} {browser-tab} {argument name="tone"} {date} {time} {day}. Add | raw to skip the quotes around inserted text.'
-        }
-      />
-      <Form.Dropdown id="output" title="Output" defaultValue={initial?.output ?? "answer"}>
-        <Form.Dropdown.Item value="answer" title="Show answer" icon={Icon.Text} />
-        <Form.Dropdown.Item value="replace" title="Replace selection (↵ pastes the result)" icon={Icon.Replace} />
-      </Form.Dropdown>
-      <Form.Dropdown id="model" title="Model" defaultValue={initial?.model ?? "default"}>
-        <Form.Dropdown.Item value="default" title={`Default (${prefs().commandModel})`} />
-        {MODELS.map((m) => (
-          <Form.Dropdown.Item key={m.value} value={m.value} title={`${m.title} — ${m.hint}`} />
-        ))}
-      </Form.Dropdown>
-    </Form>
-  );
-}
-
 export default function Command(props: LaunchProps<{ launchContext?: Ctx }>) {
+  const [builtIns, setBuiltIns] = useState<AICommand[]>();
   const [custom, setCustom] = useState<AICommand[]>();
-  const captured = useRef<Promise<Captured> | undefined>(undefined);
-  const reload = () => void loadCustomCommands().then(setCustom);
+  const [captured, setCaptured] = useState<Captured>();
+
+  const reload = () => {
+    void Promise.all([loadBuiltIns(), loadCustomCommands(), loadModelSettings()]).then(([b, c]) => {
+      setBuiltIns(b);
+      setCustom(c);
+    });
+  };
 
   useEffect(() => {
     // Read the selection right away, while the source app still has focus.
-    captured.current = captureSelection(prefs().clipboardFallback);
+    void captureSelection(prefs().clipboardFallback).then(setCaptured);
     reload();
   }, []);
 
-  const [resolved, setResolved] = useState<Captured>();
-  useEffect(() => {
-    void captured.current?.then(setResolved);
-  }, []);
-
+  const loading = !builtIns || !custom;
   const ctxId = props.launchContext?.commandId;
   if (ctxId) {
-    if (!custom) return <List isLoading />;
-    const cmd = [...BUILT_IN_COMMANDS, ...custom].find((c) => c.id === ctxId);
+    if (loading) return <List isLoading />;
+    const cmd = [...builtIns, ...custom].find((c) => c.id === ctxId);
     if (cmd) return runTarget(cmd);
   }
 
   const item = (cmd: AICommand) => {
     const deeplink = createDeeplink({ command: "ai-commands", context: { commandId: cmd.id } });
+    const accessories: List.Item.Accessory[] = [];
+    if (cmd.edited) accessories.push({ tag: { value: "Edited", color: Color.Orange } });
+    if (cmd.model) accessories.push({ tag: modelTitle(cmd.model), tooltip: "Model" });
+    if (cmd.effort) accessories.push({ tag: effortTitle(cmd.effort), tooltip: "Reasoning effort" });
+    if (usesSelection(cmd.prompt)) accessories.push({ icon: Icon.TextCursor, tooltip: "Uses selected text" });
     return (
       <List.Item
         key={cmd.id}
@@ -123,34 +62,29 @@ export default function Command(props: LaunchProps<{ launchContext?: Ctx }>) {
         icon={cmd.icon ?? Icon.Stars}
         subtitle={cmd.output === "replace" ? "Replaces selection" : undefined}
         keywords={[cmd.prompt.slice(0, 80)]}
-        accessories={[
-          ...(usesSelection(cmd.prompt) ? [{ icon: Icon.TextCursor, tooltip: "Uses selected text" }] : []),
-          ...(cmd.model ? [{ tag: cmd.model }] : []),
-        ]}
+        accessories={accessories}
         actions={
           <ActionPanel>
-            <Action.Push title="Run Command" icon={Icon.Play} target={runTarget(cmd, resolved)} />
+            <Action.Push title="Run Command" icon={Icon.Play} target={runTarget(cmd, captured)} />
+            <Action.Push
+              title="Edit Command"
+              icon={Icon.Pencil}
+              shortcut={Keyboard.Shortcut.Common.Edit}
+              target={<CommandForm initial={cmd} onSaved={reload} />}
+            />
             <Action.CreateQuicklink
               title="Create Quicklink (for a Hotkey)"
               quicklink={{ name: `Claude: ${cmd.title}`, link: deeplink }}
               shortcut={{ modifiers: ["cmd", "shift"], key: "l" }}
             />
             <ActionPanel.Section>
-              {!cmd.builtIn && (
-                <Action.Push
-                  title="Edit Command"
-                  icon={Icon.Pencil}
-                  shortcut={Keyboard.Shortcut.Common.Edit}
-                  target={<CommandForm initial={cmd} onSaved={reload} />}
-                />
-              )}
               <Action.Push
-                title={cmd.builtIn ? "Duplicate and Edit" : "Duplicate Command"}
+                title="Duplicate Command"
                 icon={Icon.CopyClipboard}
                 shortcut={Keyboard.Shortcut.Common.Duplicate}
                 target={
                   <CommandForm
-                    initial={{ ...cmd, id: "", builtIn: false, title: `${cmd.title} Copy` }}
+                    initial={{ ...cmd, id: "", builtIn: false, edited: false, title: `${cmd.title} Copy` }}
                     onSaved={reload}
                   />
                 }
@@ -161,11 +95,29 @@ export default function Command(props: LaunchProps<{ launchContext?: Ctx }>) {
                 shortcut={Keyboard.Shortcut.Common.New}
                 target={<CommandForm onSaved={reload} />}
               />
+              <Action.Push
+                title="Manage Models"
+                icon={Icon.ComputerChip}
+                shortcut={{ modifiers: ["cmd", "shift"], key: "m" }}
+                target={<ModelsView />}
+                onPop={reload}
+              />
               <Action.CopyToClipboard
                 title="Copy Prompt"
                 content={cmd.prompt}
                 shortcut={Keyboard.Shortcut.Common.Copy}
               />
+              {cmd.builtIn && cmd.edited && (
+                <Action
+                  title="Reset to Default"
+                  icon={Icon.ArrowCounterClockwise}
+                  shortcut={Keyboard.Shortcut.Common.Refresh}
+                  onAction={async () => {
+                    await resetOverride(cmd.id);
+                    reload();
+                  }}
+                />
+              )}
               {!cmd.builtIn && (
                 <Action
                   title="Delete Command"
@@ -173,6 +125,11 @@ export default function Command(props: LaunchProps<{ launchContext?: Ctx }>) {
                   style={Action.Style.Destructive}
                   shortcut={Keyboard.Shortcut.Common.Remove}
                   onAction={async () => {
+                    const ok = await confirmAlert({
+                      title: `Delete “${cmd.title}”?`,
+                      primaryAction: { title: "Delete", style: Alert.ActionStyle.Destructive },
+                    });
+                    if (!ok) return;
                     await deleteCustomCommand(cmd.id);
                     reload();
                   }}
@@ -186,7 +143,7 @@ export default function Command(props: LaunchProps<{ launchContext?: Ctx }>) {
   };
 
   return (
-    <List isLoading={!custom} searchBarPlaceholder="Search AI commands…" navigationTitle="Claude AI Commands">
+    <List isLoading={loading} searchBarPlaceholder="Search AI commands…" navigationTitle="Claude AI Commands">
       <List.Section title="My Commands">
         {(custom ?? []).map(item)}
         <List.Item
@@ -199,7 +156,9 @@ export default function Command(props: LaunchProps<{ launchContext?: Ctx }>) {
           }
         />
       </List.Section>
-      <List.Section title="Built-in">{BUILT_IN_COMMANDS.map((c) => item({ ...c, builtIn: true }))}</List.Section>
+      <List.Section title="Built-in" subtitle="⌘E to edit">
+        {(builtIns ?? []).map(item)}
+      </List.Section>
     </List>
   );
 }

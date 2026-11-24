@@ -35,6 +35,13 @@ Measured on 2026-11-24 (Claude Code 2.1.331, Max 5x):
 - [x] Setup and Usage: install and sign-in check, plan, usage, speed test, sign-in helper
 - [x] Unit tests (templates, diff, args) and a live engine test (stream, resume, branch, abort, missing session)
 
+## Phase 1.1: built
+
+- [x] Fix sign-in inside Raycast (child env lacked `USER`), fix StrictMode abort
+- [x] Edit built-in commands in place (stored as overrides, Reset to Default), plus edit from the result view
+- [x] Per-command model and reasoning effort; per-chat effort (⇧⌘E); regenerate with another effort
+- [x] Any model: Models screen with defaults per slot, Add Model with a live test, custom models in every picker
+
 ## Phase 2: next
 
 - [ ] Hands-on UI pass in Raycast. Automated checks are done; the visual check was blocked because the screen was locked.

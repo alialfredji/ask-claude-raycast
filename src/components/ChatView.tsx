@@ -2,17 +2,26 @@ import { Action, ActionPanel, Color, Icon, Keyboard, List, showToast, Toast, use
 import { useEffect, useRef, useState } from "react";
 import { useChat } from "../hooks/useChat";
 import { firstCodeBlock, quote, safeMarkdown, seconds, usageLine } from "../lib/format";
-import { MODELS, modelTitle, prefs } from "../lib/prefs";
+import {
+  ModelSettings,
+  cachedModelSettings,
+  effortTitle,
+  modelOptions,
+  modelTitle,
+  useModelSettings,
+} from "../lib/models";
+import { prefs } from "../lib/prefs";
 import { chatSystemPrompt } from "../lib/prompts";
 import { Chat, Turn, loadUsage, newChat } from "../lib/store";
 import { continueInClaudeCode } from "../lib/terminal";
 import type { UsageInfo } from "../lib/claude";
 import ChatHistory from "./ChatHistory";
+import { AddModelForm, EffortSubmenu, RegenerateWithSubmenu } from "./ModelPieces";
 
-export function freshChat(): Chat {
+export function freshChat(settings: ModelSettings = cachedModelSettings()): Chat {
   const p = prefs();
   return newChat({
-    model: p.chatModel,
+    model: settings.chat,
     systemPrompt: chatSystemPrompt(p.customInstructions),
     webSearch: p.webSearchDefault,
   });
@@ -48,6 +57,9 @@ function conversationText(chat: Chat): string {
 export default function ChatView({ initialChat, initialPrompt, initialImagePath }: Props) {
   const p = prefs();
   const c = useChat(initialChat ?? freshChat());
+  const models = useModelSettings();
+  const options = modelOptions(c.chat.model, models.settings);
+  const effort = c.chat.effort ?? p.chatEffort;
   const { chat, streamingTurnId, activity, isStreaming } = c;
   const [text, setText] = useState("");
   const [image, setImage] = useState<string | undefined>(initialImagePath);
@@ -89,7 +101,12 @@ export default function ChatView({ initialChat, initialPrompt, initialImagePath 
       icon={Icon.PlusCircle}
       shortcut={Keyboard.Shortcut.Common.New}
       onAction={() => {
-        c.replaceChat({ ...freshChat(), model: chat.model, webSearch: chat.webSearch });
+        c.replaceChat({
+          ...freshChat(models.settings),
+          model: chat.model,
+          effort: chat.effort,
+          webSearch: chat.webSearch,
+        });
         setText("");
         setImage(undefined);
       }}
@@ -106,6 +123,20 @@ export default function ChatView({ initialChat, initialPrompt, initialImagePath 
           c.setWebSearch(!chat.webSearch);
           void showToast({ style: Toast.Style.Success, title: chat.webSearch ? "Web search off" : "Web search on" });
         }}
+      />
+      <EffortSubmenu value={effort} onPick={c.setEffort} />
+      <Action.Push
+        title="Add Model…"
+        icon={Icon.PlusTopRightSquare}
+        shortcut={{ modifiers: ["cmd", "shift"], key: "m" }}
+        target={
+          <AddModelForm
+            onAdded={(id) => {
+              models.reload();
+              c.setModel(id);
+            }}
+          />
+        }
       />
       {image && (
         <Action
@@ -167,17 +198,7 @@ export default function ChatView({ initialChat, initialPrompt, initialImagePath 
               onAction={() => c.regenerate()}
             />
           )}
-          {isLast && (
-            <ActionPanel.Submenu
-              title="Regenerate with…"
-              icon={Icon.Switch}
-              shortcut={{ modifiers: ["cmd", "shift"], key: "r" }}
-            >
-              {MODELS.map((m) => (
-                <Action key={m.value} title={`${m.title} — ${m.hint}`} onAction={() => c.regenerate(m.value)} />
-              ))}
-            </ActionPanel.Submenu>
-          )}
+          {isLast && <RegenerateWithSubmenu models={options} onPick={(id) => c.regenerate(id)} />}
           {code && (
             <Action.CopyToClipboard
               title="Copy Code Block"
@@ -225,9 +246,22 @@ export default function ChatView({ initialChat, initialPrompt, initialImagePath 
       onSelectionChange={(id) => id && setSelectedId(id)}
       searchBarAccessory={
         <List.Dropdown tooltip="Model" value={chat.model} onChange={(v) => c.setModel(v)}>
-          {MODELS.map((m) => (
-            <List.Dropdown.Item key={m.value} title={m.title} value={m.value} />
-          ))}
+          <List.Dropdown.Section title="Models">
+            {options
+              .filter((m) => !m.custom)
+              .map((m) => (
+                <List.Dropdown.Item key={m.id} title={m.title} value={m.id} />
+              ))}
+          </List.Dropdown.Section>
+          {options.some((m) => m.custom) && (
+            <List.Dropdown.Section title="Your Models">
+              {options
+                .filter((m) => m.custom)
+                .map((m) => (
+                  <List.Dropdown.Item key={m.id} title={m.title} value={m.id} />
+                ))}
+            </List.Dropdown.Section>
+          )}
         </List.Dropdown>
       }
     >
@@ -237,7 +271,7 @@ export default function ChatView({ initialChat, initialPrompt, initialImagePath 
           title={image ? "Screenshot attached" : "Ask Claude anything"}
           description={[
             image ? "Type a question about it and press ↵" : "Type a question and press ↵",
-            `${modelTitle(chat.model)}${chat.webSearch ? " · web search on" : ""} · your Claude subscription`,
+            `${modelTitle(chat.model)} · ${effortTitle(effort)} effort${chat.webSearch ? " · web search on" : ""} · your Claude subscription`,
             plan ? `Usage: ${plan}` : "",
           ]
             .filter(Boolean)

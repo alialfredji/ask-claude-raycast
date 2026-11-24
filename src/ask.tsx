@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import ChatView from "./components/ChatView";
 import { prefs } from "./lib/prefs";
 import { Chat, loadChats } from "./lib/store";
+import { loadModelSettings } from "./lib/models";
 
 interface AskContext {
   prompt?: string;
@@ -27,11 +28,11 @@ export default function Command(props: LaunchProps<{ arguments: Arguments.Ask; l
     : undefined;
   const initialPrompt = ctx?.prompt ?? props.arguments?.prompt ?? props.fallbackText;
   const timeout = TIMEOUTS[prefs().continueChatWithin ?? "never"] ?? 0;
-  const [chat, setChat] = useState<Chat | null | undefined>(timeout || ctx?.chatId ? undefined : null);
+  const [chat, setChat] = useState<Chat | null | undefined>(undefined);
 
   useEffect(() => {
     if (chat !== undefined) return;
-    void loadChats().then((chats) => {
+    void Promise.all([loadChats(), loadModelSettings()]).then(([chats]) => {
       const byId = ctx?.chatId ? chats.find((c) => c.id === ctx.chatId) : undefined;
       // Like Raycast Quick AI: keep talking in the last chat if it was used recently.
       const recent = chats.find((c) => !c.commandId && Date.now() - c.updatedAt < timeout);

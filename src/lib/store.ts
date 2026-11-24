@@ -1,7 +1,7 @@
 import { LocalStorage } from "@raycast/api";
 import { randomUUID } from "node:crypto";
-import type { UsageInfo } from "./claude";
-import type { AICommand } from "./prompts";
+import type { Effort, UsageInfo } from "./claude";
+import { BUILT_IN_COMMANDS, type AICommand } from "./prompts";
 
 export interface Turn {
   id: string;
@@ -26,8 +26,10 @@ export interface Chat {
   id: string;
   title: string;
   sessionId?: string;
-  /** Model alias used for the next message. */
+  /** Model alias or ID used for the next message. */
   model: string;
+  /** Reasoning effort; falls back to the preference for chats or commands. */
+  effort?: Effort;
   systemPrompt: string;
   webSearch: boolean;
   /** Set for AI command results ("replace" commands paste back). */
@@ -40,6 +42,7 @@ export interface Chat {
 const CHATS = "chats.v1";
 const COMMANDS = "custom-commands.v1";
 const USAGE = "usage.v1";
+const OVERRIDES = "command-overrides.v1";
 const MAX_CHATS = 300;
 
 export function newId(): string {
@@ -126,4 +129,41 @@ export function loadUsage(): Promise<UsageInfo | undefined> {
 export function chatTitle(text: string): string {
   const line = text.replace(/\s+/g, " ").trim();
   return line.length > 60 ? `${line.slice(0, 57)}…` : line || "New Chat";
+}
+
+// Built-in commands can be edited in place; edits are stored as overrides by command id.
+type Override = Partial<Pick<AICommand, "title" | "prompt" | "output" | "model" | "effort">>;
+
+export function loadOverrides(): Promise<Record<string, Override>> {
+  return readJSON<Record<string, Override>>(OVERRIDES, {});
+}
+
+export function saveOverride(id: string, o: Override): Promise<void> {
+  return serial(async () => {
+    const all = await readJSON<Record<string, Override>>(OVERRIDES, {});
+    all[id] = o;
+    await LocalStorage.setItem(OVERRIDES, JSON.stringify(all));
+  });
+}
+
+export function resetOverride(id: string): Promise<void> {
+  return serial(async () => {
+    const all = await readJSON<Record<string, Override>>(OVERRIDES, {});
+    delete all[id];
+    await LocalStorage.setItem(OVERRIDES, JSON.stringify(all));
+  });
+}
+
+/** Built-in commands with the user's edits applied, flagged with `edited`. */
+export async function loadBuiltIns(): Promise<AICommand[]> {
+  const overrides = await loadOverrides();
+  return BUILT_IN_COMMANDS.map((c) => {
+    const o = overrides[c.id];
+    return o ? { ...c, ...o, builtIn: true, edited: true } : { ...c, builtIn: true };
+  });
+}
+
+export async function loadCommand(id: string): Promise<AICommand | undefined> {
+  const [builtIns, custom] = await Promise.all([loadBuiltIns(), loadCustomCommands()]);
+  return [...builtIns, ...custom].find((c) => c.id === id);
 }

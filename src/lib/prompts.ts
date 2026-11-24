@@ -1,4 +1,5 @@
 import { Icon } from "@raycast/api";
+import type { Effort } from "./claude";
 
 export type OutputMode = "replace" | "answer";
 
@@ -13,6 +14,10 @@ export interface AICommand {
   builtIn?: boolean;
   /** Raycast command name when the preset is also a top-level command. */
   commandName?: string;
+  /** Reasoning effort for this command; empty means the preference default. */
+  effort?: Effort;
+  /** A built-in command the user has edited. */
+  edited?: boolean;
 }
 
 function today(): string {

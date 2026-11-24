@@ -10,11 +10,14 @@ import {
   parseTokens,
   readBrowserTab,
 } from "../lib/placeholders";
-import { MODELS, modelTitle, prefs } from "../lib/prefs";
+import { cachedModelSettings, effortTitle, modelOptions, modelTitle } from "../lib/models";
+import { prefs } from "../lib/prefs";
 import { AICommand, TONES, commandSystemPrompt } from "../lib/prompts";
 import { newChat } from "../lib/store";
 import { continueInClaudeCode } from "../lib/terminal";
 import ChatView from "./ChatView";
+import CommandForm from "./CommandForm";
+import { EffortSubmenu, RegenerateWithSubmenu } from "./ModelPieces";
 
 interface Props {
   command: AICommand;
@@ -75,7 +78,8 @@ export default function RunCommand({ command, args = {}, captured }: Props) {
   const p = prefs();
   const c = useChat(
     newChat({
-      model: command.model || p.commandModel,
+      model: command.model || cachedModelSettings().command,
+      effort: command.effort,
       systemPrompt: commandSystemPrompt(command.output, p.customInstructions),
       webSearch: false,
       commandId: command.id,
@@ -115,9 +119,12 @@ export default function RunCommand({ command, args = {}, captured }: Props) {
   if (turn?.error && turn.error !== "Stopped") body += `\n\n**Error:** ${turn.error}`;
   if (turn?.error === "Stopped") body += "\n\n_Stopped_";
   if (done && !showOriginal) {
-    const meta = [modelTitle(turn.model), seconds(turn.durationMs), prep && "source" in prep ? prep.source : ""].filter(
-      Boolean,
-    );
+    const meta = [
+      modelTitle(turn.model),
+      `${effortTitle(c.chat.effort ?? p.commandEffort)} effort`,
+      seconds(turn.durationMs),
+      prep && "source" in prep ? prep.source : "",
+    ].filter(Boolean);
     body += `\n\n---\n\n\`${meta.join(" · ")}\``;
   }
   if (showOriginal) body = `${quote("Original")}\n\n${body}`;
@@ -187,17 +194,23 @@ export default function RunCommand({ command, args = {}, captured }: Props) {
                 onAction={() => c.regenerate()}
               />
             )}
+            {turn && <RegenerateWithSubmenu models={modelOptions(c.chat.model)} onPick={(id) => c.regenerate(id)} />}
             {turn && (
-              <ActionPanel.Submenu
-                title="Regenerate with…"
-                icon={Icon.Switch}
-                shortcut={{ modifiers: ["cmd", "shift"], key: "r" }}
-              >
-                {MODELS.map((m) => (
-                  <Action key={m.value} title={`${m.title} — ${m.hint}`} onAction={() => c.regenerate(m.value)} />
-                ))}
-              </ActionPanel.Submenu>
+              <EffortSubmenu
+                title="Regenerate with Effort…"
+                value={c.chat.effort ?? p.commandEffort}
+                onPick={(e) => {
+                  c.setEffort(e);
+                  c.regenerate();
+                }}
+              />
             )}
+            <Action.Push
+              title={command.builtIn ? "Edit Built-in Command" : "Edit Command"}
+              icon={Icon.Pencil}
+              shortcut={{ modifiers: ["cmd", "shift"], key: "," }}
+              target={<CommandForm initial={command} />}
+            />
             {code && (
               <Action.CopyToClipboard
                 title="Copy Code Block"

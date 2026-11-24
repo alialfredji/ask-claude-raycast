@@ -2,7 +2,7 @@ import { Toast, showToast } from "@raycast/api";
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ClaudeActivity, ClaudeError, ImageInput, RunningClaude, runClaude } from "../lib/claude";
+import { ClaudeActivity, ClaudeError, Effort, ImageInput, RunningClaude, runClaude } from "../lib/claude";
 import { prefs, workspaceDir } from "../lib/prefs";
 import { Chat, Turn, chatTitle, newId, saveChat, saveUsage } from "../lib/store";
 
@@ -22,6 +22,7 @@ export interface ChatController {
   stop: () => void;
   setModel: (model: string) => void;
   setWebSearch: (on: boolean) => void;
+  setEffort: (effort: Effort) => void;
   replaceChat: (chat: Chat) => void;
 }
 
@@ -121,7 +122,7 @@ export function useChat(initial: Chat): ChatController {
           prompt,
           systemPrompt: chatRef.current.systemPrompt,
           model: turn.model,
-          effort: chatRef.current.commandId ? "low" : p.chatEffort,
+          effort: chatRef.current.effort ?? (chatRef.current.commandId ? p.commandEffort : p.chatEffort),
           resumeSessionId: opts.resumeSessionId,
           resumeAt: opts.resumeAt,
           webSearch: chatRef.current.webSearch,
@@ -257,6 +258,7 @@ export function useChat(initial: Chat): ChatController {
   const stop = useCallback(() => running.current?.abort(), []);
   const setModel = useCallback((model: string) => update((c) => ({ ...c, model })), [update]);
   const setWebSearch = useCallback((on: boolean) => update((c) => ({ ...c, webSearch: on })), [update]);
+  const setEffort = useCallback((effort: Effort) => update((c) => ({ ...c, effort })), [update]);
   const replaceChat = useCallback((next: Chat) => {
     running.current?.abort();
     chatRef.current = next;
@@ -273,6 +275,7 @@ export function useChat(initial: Chat): ChatController {
     stop,
     setModel,
     setWebSearch,
+    setEffort,
     replaceChat,
   };
 }

@@ -296,6 +296,21 @@
       ]
     },
     {
+      "name": "models",
+      "title": "Models",
+      "subtitle": "Claude",
+      "description": "Pick default models for chat, AI commands and Quick Fix, and add any model ID.",
+      "mode": "view",
+      "keywords": [
+        "model",
+        "opus",
+        "sonnet",
+        "haiku",
+        "fable",
+        "default"
+      ]
+    },
+    {
       "name": "chat-history",
       "title": "Chat History",
       "subtitle": "Claude",
@@ -323,83 +338,9 @@
   ],
   "preferences": [
     {
-      "name": "chatModel",
-      "title": "Chat Model",
-      "description": "Model for Ask Claude. You can switch per chat with the dropdown.",
-      "type": "dropdown",
-      "required": false,
-      "default": "sonnet",
-      "data": [
-        {
-          "title": "Sonnet (fast and smart)",
-          "value": "sonnet"
-        },
-        {
-          "title": "Opus (deeper answers)",
-          "value": "opus"
-        },
-        {
-          "title": "Haiku (fastest)",
-          "value": "haiku"
-        },
-        {
-          "title": "Fable (most capable)",
-          "value": "fable"
-        }
-      ]
-    },
-    {
-      "name": "commandModel",
-      "title": "AI Command Model",
-      "description": "Model for AI commands such as Improve Writing.",
-      "type": "dropdown",
-      "required": false,
-      "default": "sonnet",
-      "data": [
-        {
-          "title": "Sonnet (fast and smart)",
-          "value": "sonnet"
-        },
-        {
-          "title": "Opus (deeper answers)",
-          "value": "opus"
-        },
-        {
-          "title": "Haiku (fastest)",
-          "value": "haiku"
-        },
-        {
-          "title": "Fable (most capable)",
-          "value": "fable"
-        }
-      ]
-    },
-    {
-      "name": "quickFixModel",
-      "title": "Quick Fix Model",
-      "description": "Model for the in-place Quick Fix command.",
-      "type": "dropdown",
-      "required": false,
-      "default": "haiku",
-      "data": [
-        {
-          "title": "Haiku (fastest)",
-          "value": "haiku"
-        },
-        {
-          "title": "Sonnet (fast and smart)",
-          "value": "sonnet"
-        },
-        {
-          "title": "Opus (deeper answers)",
-          "value": "opus"
-        }
-      ]
-    },
-    {
       "name": "chatEffort",
       "title": "Chat Reasoning Effort",
-      "description": "How hard Claude thinks before answering in chat. Lower is faster.",
+      "description": "Default for new chats. Change per chat with ⇧⌘E. Lower is faster.",
       "type": "dropdown",
       "required": false,
       "default": "low",
@@ -415,6 +356,48 @@
         {
           "title": "High",
           "value": "high"
+        },
+        {
+          "title": "Extra High",
+          "value": "xhigh"
+        },
+        {
+          "title": "Max (slowest)",
+          "value": "max"
+        },
+        {
+          "title": "Model default",
+          "value": "default"
+        }
+      ]
+    },
+    {
+      "name": "commandEffort",
+      "title": "AI Command Reasoning Effort",
+      "description": "Default for AI commands. Each command can override it (⌘E in AI Commands).",
+      "type": "dropdown",
+      "required": false,
+      "default": "low",
+      "data": [
+        {
+          "title": "Low (fastest)",
+          "value": "low"
+        },
+        {
+          "title": "Medium",
+          "value": "medium"
+        },
+        {
+          "title": "High",
+          "value": "high"
+        },
+        {
+          "title": "Extra High",
+          "value": "xhigh"
+        },
+        {
+          "title": "Max (slowest)",
+          "value": "max"
         },
         {
           "title": "Model default",

@@ -1,9 +1,10 @@
 import { Clipboard, getSelectedText, showHUD, showToast, Toast } from "@raycast/api";
 import { ClaudeError, runClaude } from "./lib/claude";
 import { prefs, workspaceDir } from "./lib/prefs";
-import { commandSystemPrompt, findBuiltIn } from "./lib/prompts";
+import { commandSystemPrompt } from "./lib/prompts";
+import { loadModelSettings } from "./lib/models";
 import { expandTemplate } from "./lib/placeholders";
-import { saveUsage } from "./lib/store";
+import { loadCommand, saveUsage } from "./lib/store";
 
 /**
  * Like Raycast's Quick Fix: select text anywhere, press the hotkey, and the
@@ -21,15 +22,17 @@ export default async function Command() {
     return;
   }
   const p = prefs();
-  const fix = findBuiltIn("fix-spelling-grammar")!;
+  // Uses your edited "Fix Spelling and Grammar" prompt, if you changed it.
+  const [fix, models] = await Promise.all([loadCommand("fix-spelling-grammar"), loadModelSettings()]);
+  if (!fix) return;
   const toast = await showToast({ style: Toast.Style.Animated, title: "Fixing spelling and grammar…" });
   try {
     const result = await runClaude(
       {
         prompt: expandTemplate(fix.prompt, { selection }),
         systemPrompt: commandSystemPrompt("replace", p.customInstructions),
-        model: p.quickFixModel,
-        effort: "low",
+        model: fix.model || models.quickFix,
+        effort: fix.effort ?? "low",
         claudePath: p.claudePath,
         oauthToken: p.oauthToken,
         cwd: workspaceDir(),
