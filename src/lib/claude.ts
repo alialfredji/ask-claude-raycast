@@ -1,6 +1,6 @@
-import { spawn, ChildProcess } from "node:child_process";
+import { spawn, execFileSync, ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 
 /**
@@ -119,17 +119,60 @@ export function resolveClaudePath(override?: string): string {
   );
 }
 
-export function childEnv(oauthToken?: string): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env };
+let shellEnvCache: Record<string, string> | undefined;
+
+/** The user's login-shell environment, read once. Used as a fallback when the plain env can't find the login. */
+function loginShellEnv(): Record<string, string> {
+  if (shellEnvCache) return shellEnvCache;
+  const out: Record<string, string> = {};
+  try {
+    const shell = process.env.SHELL || userInfo().shell || "/bin/zsh";
+    const raw = execFileSync(shell, ["-l", "-c", "env -0"], {
+      timeout: 5000,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    for (const entry of raw.split("\0")) {
+      const i = entry.indexOf("=");
+      if (i > 0) out[entry.slice(0, i)] = entry.slice(i + 1);
+    }
+  } catch {
+    // Fall back to the plain environment.
+  }
+  shellEnvCache = out;
+  return out;
+}
+
+/**
+ * Environment for the CLI. Raycast starts extensions with a minimal environment: no USER,
+ * LOGNAME or full PATH. Claude Code reads its login from the macOS keychain under $USER, so
+ * without USER it reports "Not logged in" even though Terminal works.
+ */
+export function childEnv(oauthToken?: string, useLoginShell = false): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...(useLoginShell ? loginShellEnv() : {}), ...process.env };
+  const me = userInfo();
+  env.USER = env.USER || me.username;
+  env.LOGNAME = env.LOGNAME || me.username;
+  env.HOME = env.HOME || me.homedir || homedir();
+  env.SHELL = env.SHELL || me.shell || "/bin/zsh";
+  env.LANG = env.LANG || "en_US.UTF-8";
   // Raycast's Node runtime sets variables that must not leak into the CLI.
   delete env.NODE_OPTIONS;
   delete env.ELECTRON_RUN_AS_NODE;
   // An API key in the environment would bill the API instead of the subscription.
   delete env.ANTHROPIC_API_KEY;
-  delete env.CLAUDECODE;
-  const extra = [join(homedir(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"];
+  // Variables from a surrounding Claude Code session must not change how this CLI behaves.
+  for (const k of Object.keys(env)) {
+    if (
+      k === "CLAUDECODE" ||
+      /^CLAUDE_CODE_(SESSION|CHILD|MESSAGING|ENTRYPOINT|EXECPATH)/.test(k) ||
+      k === "CLAUDE_PID"
+    ) {
+      delete env[k];
+    }
+  }
+  const extra = [join(env.HOME!, ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"];
   env.PATH = [...extra, env.PATH ?? ""].filter(Boolean).join(":");
-  env.HOME = env.HOME || homedir();
   if (oauthToken?.trim()) env.CLAUDE_CODE_OAUTH_TOKEN = oauthToken.trim();
   return env;
 }
@@ -196,7 +239,7 @@ function classifyFailure(text: string): ClaudeError {
     return new ClaudeError(
       "Claude Code is not signed in",
       "not-logged-in",
-      "Open Terminal, run `claude`, and sign in with your Claude account.",
+      "Run `claude` in Terminal and sign in. If Terminal works but Raycast doesn't, run `claude setup-token` and paste the token into the extension preferences.",
     );
   }
   if (t.includes("usage limit") || t.includes("rate limit") || t.includes("limit reached")) {
@@ -216,6 +259,26 @@ export function ensureDir(dir: string): string {
 }
 
 export function runClaude(req: ClaudeRequest, cb: ClaudeCallbacks = {}): RunningClaude {
+  let aborted = false;
+  let current = runOnce(req, cb, false);
+  const promise = current.promise.catch((e: unknown) => {
+    // Some setups only expose the keychain login with the full login-shell environment: retry once.
+    if (!aborted && e instanceof ClaudeError && e.kind === "not-logged-in" && !req.oauthToken) {
+      current = runOnce(req, cb, true);
+      return current.promise;
+    }
+    throw e;
+  });
+  return {
+    promise,
+    abort: () => {
+      aborted = true;
+      current.abort();
+    },
+  };
+}
+
+function runOnce(req: ClaudeRequest, cb: ClaudeCallbacks, useLoginShell: boolean): RunningClaude {
   let child: ChildProcess | undefined;
   let aborted = false;
 
@@ -231,7 +294,7 @@ export function runClaude(req: ClaudeRequest, cb: ClaudeCallbacks = {}): Running
     const started = Date.now();
     child = spawn(bin, buildArgs(req), {
       cwd: req.cwd,
-      env: childEnv(req.oauthToken),
+      env: childEnv(req.oauthToken, useLoginShell),
       stdio: ["pipe", "pipe", "pipe"],
     });
 

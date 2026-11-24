@@ -87,14 +87,16 @@ export function useChat(initial: Chat): ChatController {
     if (p) patchTurn(p.turnId, { answer: p.text });
   }, [patchTurn]);
 
-  useEffect(
-    () => () => {
-      // Closing the view stops generation and keeps whatever arrived.
-      running.current?.abort();
-      if (flushTimer.current) clearTimeout(flushTimer.current);
-    },
-    [],
-  );
+  // Closing the view stops generation. The abort is deferred because React's dev-mode
+  // StrictMode unmounts and immediately remounts every component; a real close never remounts.
+  const pendingAbort = useRef<NodeJS.Timeout | undefined>(undefined);
+  useEffect(() => {
+    if (pendingAbort.current) clearTimeout(pendingAbort.current);
+    pendingAbort.current = undefined;
+    return () => {
+      pendingAbort.current = setTimeout(() => running.current?.abort(), 250);
+    };
+  }, []);
 
   const run = useCallback(
     (turn: Turn, opts: { resumeSessionId?: string; resumeAt?: string; retryWithTranscript?: boolean }) => {
