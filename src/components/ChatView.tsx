@@ -1,4 +1,17 @@
-import { Action, ActionPanel, Color, Icon, Keyboard, List, showToast, Toast, useNavigation } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  Clipboard,
+  closeMainWindow,
+  Color,
+  Icon,
+  Keyboard,
+  List,
+  showHUD,
+  showToast,
+  Toast,
+  useNavigation,
+} from "@raycast/api";
 import { useEffect, useRef, useState } from "react";
 import { useChat } from "../hooks/useChat";
 import { firstCodeBlock, quote, safeMarkdown, seconds, usageLine } from "../lib/format";
@@ -189,15 +202,49 @@ export default function ChatView({ initialChat, initialPrompt, initialImagePath 
   function turnActions(turn: Turn) {
     const done = turn.id !== streamingTurnId;
     const code = firstCodeBlock(turn.answer);
-    const paste = <Action.Paste title="Paste Answer" content={turn.answer} />;
-    const copy = <Action.CopyToClipboard title="Copy Answer" content={turn.answer} />;
+    const paste = <Action.Paste key="paste" title="Paste Answer" content={turn.answer} />;
+    const copy = <Action.CopyToClipboard key="copy" title="Copy Answer" content={turn.answer} />;
     const isLast = turn.id === lastTurn?.id;
+    const hasAnswer = done && !!turn.answer;
+    const copyFirst = p.primaryAction === "copy";
+    // ↵ sends when the box has text, otherwise runs the answer's primary action.
+    // Branches on the live ref, so a stale panel can't misfire.
+    const primary = (
+      <Action
+        title={text.trim() || !hasAnswer ? "Send Follow-Up" : copyFirst ? "Copy Answer" : "Paste Answer"}
+        icon={text.trim() || !hasAnswer ? Icon.ArrowRight : copyFirst ? Icon.Clipboard : Icon.Document}
+        onAction={async () => {
+          if (textRef.current.trim()) return send(textRef.current);
+          if (!hasAnswer) {
+            await showToast({ style: Toast.Style.Failure, title: "Type a question first" });
+            return;
+          }
+          if (copyFirst) {
+            await Clipboard.copy(turn.answer);
+            await showHUD("Copied to Clipboard");
+          } else {
+            await closeMainWindow();
+            await Clipboard.paste(turn.answer);
+          }
+        }}
+      />
+    );
+    // With text in the box both answer actions stay below Send; otherwise only the other one (⌘↵).
+    const answerActions = !hasAnswer
+      ? null
+      : text.trim()
+        ? copyFirst
+          ? [copy, paste]
+          : [paste, copy]
+        : copyFirst
+          ? paste
+          : copy;
     return (
       <ActionPanel>
         <ActionPanel.Section>
-          {sendAction}
+          {primary}
           {stopAction}
-          {done && turn.answer && (p.primaryAction === "copy" ? [copy, paste] : [paste, copy])}
+          {answerActions}
         </ActionPanel.Section>
         <ActionPanel.Section>
           {isLast && (
