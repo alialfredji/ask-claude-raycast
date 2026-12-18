@@ -26,7 +26,8 @@ export default function Command(props: LaunchProps<{ arguments: Arguments.Ask; l
   const ctx = props.launchContext
     ? { ...props.launchContext, imagePath: safeImagePath(props.launchContext.imagePath) }
     : undefined;
-  const initialPrompt = ctx?.prompt ?? props.arguments?.prompt ?? props.fallbackText;
+  // An unfilled optional argument is "", so take the first value with real text.
+  const initialPrompt = [ctx?.prompt, props.arguments?.prompt, props.fallbackText].find((v) => v?.trim());
   const timeout = TIMEOUTS[prefs().continueChatWithin ?? "never"] ?? 0;
   const [chat, setChat] = useState<Chat | null | undefined>(undefined);
 

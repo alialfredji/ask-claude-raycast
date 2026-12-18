@@ -125,7 +125,7 @@ export default function RunCommand({ command, args = {}, captured }: Props) {
       seconds(turn.durationMs),
       prep && "source" in prep ? prep.source : "",
     ].filter(Boolean);
-    body += `\n\n---\n\n\`${meta.join(" · ")}\``;
+    body += `\n\n---\n\n\`${meta.join(", ")}\``;
   }
   if (showOriginal) body = `${quote("Original")}\n\n${body}`;
 

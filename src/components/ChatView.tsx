@@ -2,14 +2,7 @@ import { Action, ActionPanel, Color, Icon, Keyboard, List, showToast, Toast, use
 import { useEffect, useRef, useState } from "react";
 import { useChat } from "../hooks/useChat";
 import { firstCodeBlock, quote, safeMarkdown, seconds, usageLine } from "../lib/format";
-import {
-  ModelSettings,
-  cachedModelSettings,
-  effortTitle,
-  modelOptions,
-  modelTitle,
-  useModelSettings,
-} from "../lib/models";
+import { ModelSettings, cachedModelSettings, modelOptions, modelTitle, useModelSettings } from "../lib/models";
 import { prefs } from "../lib/prefs";
 import { chatSystemPrompt } from "../lib/prompts";
 import { Chat, Turn, loadUsage, newChat } from "../lib/store";
@@ -48,7 +41,7 @@ function turnMarkdown(turn: Turn, streaming: boolean, activity?: string): string
   if (turn.error === "Stopped") parts.push("_Stopped_");
   if (!streaming && !turn.error) {
     const meta = [modelTitle(turn.model), seconds(turn.durationMs), turn.webSearch ? "Web" : ""].filter(Boolean);
-    parts.push(`---\n\n\`${meta.join(" · ")}\``);
+    parts.push(`---\n\n\`${meta.join(", ")}\``);
   }
   const [first, ...rest] = parts.filter(Boolean).map(safeMarkdown);
   return [first, image, ...rest].filter(Boolean).join("\n\n");
@@ -65,7 +58,12 @@ export default function ChatView({ initialChat, initialPrompt, initialImagePath 
   const options = modelOptions(c.chat.model, models.settings);
   const effort = c.chat.effort ?? p.chatEffort;
   const { chat, streamingTurnId, activity, isStreaming } = c;
-  const [text, setText] = useState("");
+  const [text, setTextState] = useState("");
+  const textRef = useRef("");
+  const setText = (value: string) => {
+    textRef.current = value;
+    setTextState(value);
+  };
   const [image, setImage] = useState<string | undefined>(initialImagePath);
   const [selectedId, setSelectedId] = useState<string>();
   const [usage, setUsage] = useState<UsageInfo>();
@@ -168,13 +166,21 @@ export default function ChatView({ initialChat, initialPrompt, initialImagePath 
     </ActionPanel.Section>
   );
 
-  const sendAction = text.trim() ? (
+  // Always first in every panel, so ↵ always asks Claude (never toggles a setting).
+  // Reads the ref, not `text`, so ↵ right after typing sends what was typed.
+  const sendAction = (
     <Action
       title={chat.turns.length ? "Send Follow-Up" : "Ask Claude"}
       icon={Icon.ArrowRight}
-      onAction={() => send(text)}
+      onAction={() => {
+        if (!textRef.current.trim()) {
+          void showToast({ style: Toast.Style.Failure, title: "Type a question first" });
+          return;
+        }
+        send(textRef.current);
+      }}
     />
-  ) : undefined;
+  );
 
   const stopAction = isStreaming ? (
     <Action title="Stop" icon={Icon.Stop} shortcut={Keyboard.Shortcut.Common.Pin} onAction={c.stop} />
@@ -275,7 +281,6 @@ export default function ChatView({ initialChat, initialPrompt, initialImagePath 
           title={image ? "Screenshot attached" : "Ask Claude anything"}
           description={[
             image ? "Type a question about it and press ↵" : "Type a question and press ↵",
-            `${modelTitle(chat.model)} · ${effortTitle(effort)} effort${chat.webSearch ? " · web search on" : ""} · your Claude subscription`,
             plan ? `Usage: ${plan}` : "",
           ]
             .filter(Boolean)

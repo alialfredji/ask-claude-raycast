@@ -30,7 +30,7 @@ export default function ModelsView() {
     <List isLoading={!loaded} navigationTitle="Models" searchBarPlaceholder="Search models…" isShowingDetail={false}>
       <List.Section
         title="Defaults"
-        subtitle={SLOTS.map((s) => `${SLOT_TITLES[s]}: ${modelTitle(settings[s])}`).join(" · ")}
+        subtitle={SLOTS.map((s) => `${SLOT_TITLES[s]}: ${modelTitle(settings[s])}`).join(", ")}
       >
         {models.map((m) => {
           const slots = SLOTS.filter((s) => settings[s] === m.id);

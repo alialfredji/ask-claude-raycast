@@ -72,7 +72,7 @@ export function usageLine(u?: UsageInfo): string | undefined {
   if (u.fiveHour)
     parts.push(`5-hour ${Math.round(u.fiveHour.utilization * 100)}% (resets in ${resetIn(u.fiveHour.resetsAt)})`);
   if (u.sevenDay) parts.push(`weekly ${Math.round(u.sevenDay.utilization * 100)}%`);
-  return parts.length ? parts.join(" · ") : undefined;
+  return parts.length ? parts.join(", ") : undefined;
 }
 
 /** Quote text as a Markdown blockquote, trimmed for display. */

@@ -125,11 +125,11 @@ export default function Command() {
             <Detail.Metadata.Separator />
             <Detail.Metadata.Label
               title="Chat"
-              text={`${modelTitle(models.settings.chat)} · ${effortTitle(prefs().chatEffort)} effort`}
+              text={`${modelTitle(models.settings.chat)}, ${effortTitle(prefs().chatEffort)} effort`}
             />
             <Detail.Metadata.Label
               title="AI Commands"
-              text={`${modelTitle(models.settings.command)} · ${effortTitle(prefs().commandEffort)} effort`}
+              text={`${modelTitle(models.settings.command)}, ${effortTitle(prefs().commandEffort)} effort`}
             />
             <Detail.Metadata.Label title="Quick Fix" text={modelTitle(models.settings.quickFix)} />
             {usage && (

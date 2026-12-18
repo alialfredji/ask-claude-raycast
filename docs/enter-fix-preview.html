@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f7">
+<title>Ask Claude Enter fix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f7f7,#0f0f10);--panel:light-dark(#fff,#1a1a1c);--hover:light-dark(#ededed,#26262a);
+--ink:light-dark(#171717,#f2f2f3);--ink2:light-dark(#6f6f71,#a1a1a6);--line:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.1));
+--accent:#ffd426;--red:light-dark(#dc1c32,#ff6b7a);--green:light-dark(#08836a,#3fd1ad);--claude:#d9714f;--f:"Inter Tight",Inter,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:clamp(32px,3vw + 16px,48px);line-height:1.08;margin:0 0 12px;font-weight:600;letter-spacing:-.005em}
+h1 span{color:var(--ink2)}
+h2{font-size:24px;line-height:1.25;margin:56px 0 12px;font-weight:600}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:20px;color:var(--ink2);max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;margin-top:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.seg{display:inline-flex;background:var(--hover);border-radius:14px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{font:500 15px/20px var(--f);border:0;background:none;color:var(--ink2);padding:10px 14px;border-radius:10px;cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+/* fake Raycast window */
+.win{background:var(--panel);border-radius:18px;border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.12);overflow:hidden;position:relative}
+.bar{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.bar .back{color:var(--ink2);font-size:20px}
+.bar input{flex:1;border:0;background:none;color:var(--ink);font:400 20px/28px var(--f);padding:6px 4px;border-radius:6px}
+.bar input::placeholder{color:var(--ink2)}
+.bar .model{color:var(--ink2);font-size:15px;white-space:nowrap}
+.body{min-height:260px;display:grid;place-items:center;text-align:center;padding:24px}
+.icon{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#e8875f,#c65a3c);display:grid;place-items:center;margin:0 auto 14px}
+.icon svg{width:40px}
+.body b{display:block;font-weight:500}
+.body small{color:var(--ink2);font-size:14px;display:block;margin-top:4px}
+.answer{text-align:left;width:100%;max-width:520px}
+.answer .q{font-weight:600;margin-bottom:6px}
+.answer .a{color:var(--ink2)}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
+.foot .name{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:14px}
+.foot .name i{width:18px;height:18px;border-radius:5px;background:var(--claude);display:inline-block}
+.prim{display:flex;align-items:center;gap:14px;font-size:14px}
+.prim .p{font-weight:600}
+.prim.bad .p{color:var(--red)}
+kbd{font:500 12px/1 var(--f);border:1px solid var(--line);background:var(--hover);border-radius:6px;padding:4px 6px;color:var(--ink)}
+.btn{font:600 15px/20px var(--f);border:0;border-radius:12px;padding:12px 18px;min-height:44px;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.ghost{background:var(--hover);color:var(--ink)}
+.toast{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+.root{padding:14px 18px}
+.root .row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px}
+.root .row.sel{background:var(--hover)}
+.root .row i{width:22px;height:22px;border-radius:6px;background:var(--claude);flex:none}
+.root .row span{flex:1}
+.root .lbl{font-size:13px;color:var(--ink2);margin:6px 12px}
+/* side panel */
+.side{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.side h3{margin:0 0 10px;font-size:18px}
+.acts{list-style:none;margin:0;padding:0}
+.acts li{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:10px;font-size:15px}
+.acts li.top{background:var(--accent);color:#171717;font-weight:600}
+.acts li.top kbd{background:rgba(255,255,255,.6);color:#171717;border-color:rgba(0,0,0,.15)}
+.log{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;font-size:14px}
+.log div{padding:4px 0;color:var(--ink2)}
+.log div.ok{color:var(--green)}.log div.bad{color:var(--red)}
+.verdict{margin-top:12px;padding:12px 14px;border-radius:12px;font-weight:600}
+.verdict.ok{background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)}
+.verdict.bad{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+/* change list */
+.changes{display:grid;gap:14px;margin-top:8px}
+.change{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.change h3{margin:0 0 6px;font-size:18px}
+.change .f{font-size:13px;color:var(--ink2);margin-bottom:10px}
+pre{overflow-x:auto;background:var(--hover);border-radius:12px;padding:12px 14px;font:13px/1.5 ui-monospace,Menlo,monospace;margin:8px 0 0}
+.del{color:var(--red)}.add{color:var(--green)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:8px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px}
+.step b{display:block;margin-bottom:4px}
+.note{font-size:13px;color:var(--ink2);margin-top:10px}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Enter should always ask Claude. <span>Today it sometimes turns on web search.</span></h1>
+<p class="lead">Two bugs in the Ask Claude command. Try both versions below: pick a way of opening it, type, press Enter.</p>
+
+<div class="grid">
+  <section>
+    <div class="controls">
+      <div class="seg" id="ver" role="group" aria-label="Version">
+        <button data-v="before" aria-pressed="true">Today</button>
+        <button data-v="after" aria-pressed="false">After the fix</button>
+      </div>
+      <div class="seg" id="sc" role="group" aria-label="How you open it">
+        <button data-s="open" aria-pressed="true">Open, then type</button>
+        <button data-s="fallback" aria-pressed="false">Fallback from root search</button>
+        <button data-s="arg" aria-pressed="false">Argument first</button>
+      </div>
+    </div>
+    <div class="win" id="win"></div>
+    <p class="note">This is a mock of the Raycast window. Press Enter in the box or use the button.</p>
+  </section>
+  <aside class="side">
+    <h3>What Enter does right now</h3>
+    <ul class="acts" id="acts"></ul>
+    <div class="log" id="log"></div>
+    <div id="verdict"></div>
+  </aside>
+</div>
+
+<h2>The problem, in plain words</h2>
+<div class="steps">
+  <div class="step"><b>Bug 1: Enter on an empty box</b>Raycast gives Enter to the first action in the list. When the box is empty, "Ask Claude" is hidden, so the first action is "Turn on Web Search". Enter flips web search instead of asking.</div>
+  <div class="step"><b>Bug 1b: typing fast</b>When you type, "Ask Claude" appears and takes Enter. If you hit Enter right after typing, Raycast can still run the old first action. My best guess for your "hello" screenshot. I'll confirm when testing.</div>
+  <div class="step"><b>Bug 2: fallback text is dropped</b>The code reads the "Question" argument first. When it's blank it is an empty text, not missing, so the code never looks at your root search text. The chat opens empty.</div>
+</div>
+
+<h2>What I'll change</h2>
+<div class="changes">
+  <div class="change">
+    <h3>1. "Ask Claude" is always the first action</h3>
+    <div class="f">src/components/ChatView.tsx</div>
+    <p>It stays on Enter, even with an empty box. Empty box plus Enter shows "Type a question first". Web search keeps only its own shortcut, ⌘⇧W.</p>
+<pre><span class="del">- const sendAction = text.trim() ? &lt;Action … /&gt; : undefined;</span>
+<span class="add">+ const sendAction = &lt;Action title="Ask Claude"
++   onAction={() =&gt; text.trim() ? send(text) : toast("Type a question first")} /&gt;</span></pre>
+  </div>
+  <div class="change">
+    <h3>2. Fallback and argument text always gets sent</h3>
+    <div class="f">src/ask.tsx</div>
+    <p>Take the first one that has real text: handoff, then argument, then root search text. Then it sends right away.</p>
+<pre><span class="del">- ctx?.prompt ?? props.arguments?.prompt ?? props.fallbackText</span>
+<span class="add">+ [ctx?.prompt, props.arguments?.prompt, props.fallbackText]
++   .find((t) =&gt; t?.trim())</span></pre>
+  </div>
+  <div class="change">
+    <h3>3. Small extra: no "·" in the window text</h3>
+    <div class="f">src/components/ChatView.tsx</div>
+    <p>"Sonnet · Medium effort · web search on" becomes "Sonnet, medium effort, web search on". Same for the line under each answer. Skip it if you want.</p>
+  </div>
+</div>
+
+<h2>After you say go</h2>
+<div class="steps">
+  <div class="step"><b>Build and test</b>Lint and build, then run it in Raycast dev mode and try all three ways of opening it.</div>
+  <div class="step"><b>Commit to the repo</b>One commit on main in ask-claude-raycast, pushed to GitHub.</div>
+  <div class="step"><b>Install</b>We decide together how you want it installed and versioned.</div>
+</div>
+</main>
+
+<script>
+{
+const S={ver:"before",sc:"open",text:"",sent:false,web:true,log:[]};
+const win=document.getElementById("win"),acts=document.getElementById("acts"),log=document.getElementById("log"),verdict=document.getElementById("verdict");
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ICON='<div class="icon"><svg viewBox="0 0 40 34"><rect x="2" y="2" width="36" height="24" rx="8" fill="#fff"/><path d="M8 24 5 33l10-7z" fill="#fff"/><path d="M22 6 14 17h6l-2 8 8-11h-6z" fill="#c65a3c"/></svg></div>';
+const FALLBACK="what is a good name for a cat";
+const ARG="explain DNS in two lines";
+
+function reset(){
+  S.sent=false;S.log=[];S.web=true;S.root=S.sc==="fallback";
+  S.text="";
+  if(S.sc==="arg"){S.log.push(["You type \"Ask Claude\", Tab, then the question, then Enter",""]);launch(ARG,"argument")}
+  render();
+}
+// what the extension receives on launch
+function launch(t,src){
+  const before=S.ver==="before";
+  if(src==="argument"){S.log.push(["Question argument: \""+t+"\"","ok"]);ask(t);return}
+  // fallback: argument is an empty text, fallback text holds the query
+  S.log.push(["Question argument: empty","" ]);
+  S.log.push(["Root search text: \""+t+"\"",""]);
+  if(before){S.log.push(["Code stops at the empty argument and drops your text","bad"]);S.log.push(["Chat opens empty","bad"])}
+  else{S.log.push(["Code skips the empty argument and uses your text","ok"]);ask(t)}
+}
+function ask(t){S.sent=t;S.log.push(["Claude is asked: \""+t+"\"","ok"])}
+function actions(){
+  const before=S.ver==="before",has=S.text.trim().length>0;
+  const list=[];
+  if(!before||has)list.push(["Ask Claude","↵"]);
+  list.push([S.web?"Turn off Web Search":"Turn on Web Search","⌘⇧W"]);
+  list.push(["Change Effort",""],["Add Model…","⌘⇧M"],["New Chat","⌘N"]);
+  // Raycast puts Enter on the first action
+  list[0]=[list[0][0],list[0][1]==="↵"?"↵":"↵  (also "+list[0][1]+")"];
+  return list;
+}
+function enter(){
+  const a=actions()[0][0];
+  if(a==="Ask Claude"){
+    if(S.text.trim()){ask(S.text.trim());S.text=""}
+    else{S.log.push(["Enter: \"Type a question first\". Nothing else changes","ok"]);toast("Type a question first")}
+  }else{
+    S.web=!S.web;S.log.push(["Enter ran \""+a+"\" instead of asking","bad"]);toast(S.web?"Web search on":"Web search off");
+  }
+  render();
+}
+let tt;
+function toast(m){const el=win.querySelector(".toast");if(!el)return;el.textContent=m;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),1400)}
+function render(){
+  const list=actions();
+  if(S.root){
+    win.innerHTML=`<div class="bar"><input id="rin" aria-label="Raycast root search" value="${esc(FALLBACK)}"></div>
+    <div class="root"><div class="lbl">No results. Use "${esc(FALLBACK)}" with…</div>
+    <div class="row sel"><i></i><span>Ask Claude</span><kbd>↵</kbd></div>
+    <div class="row"><i style="background:#888"></i><span>Search Google</span></div></div>
+    <div class="foot"><div class="name">Raycast</div><div class="prim"><span class="p">Ask Claude</span><kbd>↵</kbd></div></div>
+    <div style="padding:0 14px 14px"><button class="btn" id="go">Press Enter on the fallback</button></div>`;
+    acts.innerHTML='<li class="top"><span>Ask Claude (fallback)</span><kbd>↵</kbd></li>';
+  }else{
+    const body=S.sent?`<div class="answer"><div class="q">${esc(S.sent)}</div><div class="a">Claude starts answering right away…</div></div>`
+      :`<div>${ICON}<b>Ask Claude anything</b><small>Type a question and press ↵</small><small>Sonnet, medium effort${S.web?", web search on":""}</small></div>`;
+    const p=list[0][0];
+    win.innerHTML=`<div class="bar"><span class="back">‹</span><input id="in" aria-label="Question" placeholder="Ask Claude…" value="${esc(S.text)}"><span class="model">Sonnet ⌄</span></div>
+    <div class="body">${body}</div>
+    <div class="foot"><div class="name"><i></i>Ask Claude</div><div class="prim ${p==="Ask Claude"?"":"bad"}"><span class="p">${esc(p)}</span><kbd>↵</kbd><span>Actions</span><kbd>⌘K</kbd></div></div>
+    <div style="padding:0 14px 14px"><button class="btn" id="go">Press Enter</button></div>
+    <div class="toast" role="status"></div>`;
+    acts.innerHTML=list.map((a,i)=>`<li class="${i?"":"top"}"><span>${esc(a[0])}</span>${a[1]?`<kbd>${esc(i?a[1]:"↵")}</kbd>`:""}</li>`).join("");
+  }
+  log.innerHTML=S.log.length?S.log.map(l=>`<div class="${l[1]}">${esc(l[0])}</div>`).join(""):'<div>Nothing yet. Type something, or press Enter on the empty box.</div>';
+  const bad=S.log.some(l=>l[1]==="bad"),good=S.sent;
+  verdict.innerHTML=bad?'<div class="verdict bad">Claude was not asked.</div>':good?'<div class="verdict ok">Claude was asked right away.</div>':"";
+  bind();
+}
+function bind(){
+  const i=document.getElementById("in"),g=document.getElementById("go");
+  if(i){i.oninput=e=>{S.text=e.target.value;const list=actions();acts.innerHTML=list.map((a,k)=>`<li class="${k?"":"top"}"><span>${esc(a[0])}</span>${a[1]?`<kbd>${esc(k?a[1]:"↵")}</kbd>`:""}</li>`).join("");const pr=win.querySelector(".prim"),pp=win.querySelector(".prim .p");pp.textContent=list[0][0];pr.classList.toggle("bad",list[0][0]!=="Ask Claude")};
+    i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();enter();document.getElementById("in")?.focus()}}}
+  if(S.root){const go=()=>{S.root=false;S.log.push(["You pick \"Ask Claude\" as fallback",""]);launch(FALLBACK,"fallback");render()};
+    g.onclick=go;document.getElementById("rin").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();go()}}}
+  else g.onclick=enter;
+}
+function seg(id,key){document.getElementById(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;S[key]=b.dataset[key==="ver"?"v":"s"];
+  for(const x of document.querySelectorAll("#"+id+" button"))x.setAttribute("aria-pressed",x===b);reset()}}
+seg("ver","ver");seg("sc","sc");
+reset();
+}
+</script>
+</body>
+</html>
